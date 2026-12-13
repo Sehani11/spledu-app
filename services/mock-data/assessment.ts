@@ -1,0 +1,163 @@
+import type { AssessmentQuestion } from '@/types'
+
+export const mockAssessmentQuestions: AssessmentQuestion[] = [
+  {
+    question: 'Complete the sentence: She _____ a teacher.',
+    options: ['A. am', 'B. is', 'C. are', 'D. be'],
+    correct_answer: 'B. is',
+    cefr_level: 'A1',
+    weightage: 1,
+  },
+  {
+    question: "What is the opposite of 'big'?",
+    options: ['A. small', 'B. tall', 'C. long', 'D. happy'],
+    correct_answer: 'A. small',
+    cefr_level: 'A1',
+    weightage: 2,
+  },
+  {
+    question: 'He usually _____ to school by bus.',
+    options: ['A. go', 'B. goes', 'C. going', 'D. went'],
+    correct_answer: 'B. goes',
+    cefr_level: 'A2',
+    weightage: 2,
+  },
+  {
+    question: 'What do you drink in the morning? I drink _____ .',
+    options: ['A. bread', 'B. coffee', 'C. chair', 'D. book'],
+    correct_answer: 'B. coffee',
+    cefr_level: 'A2',
+    weightage: 3,
+  },
+  {
+    question: "You hear a woman say: 'I'm going to the supermarket.' Where is she going?",
+    options: ['A. To the park.', 'B. To the supermarket.', 'C. To school.', 'D. To work.'],
+    correct_answer: 'B. To the supermarket.',
+    cefr_level: 'A2',
+    weightage: 3,
+  },
+  {
+    question: 'Yesterday I _____ to the cinema.',
+    options: ['A. go', 'B. went', 'C. going', 'D. gone'],
+    correct_answer: 'B. went',
+    cefr_level: 'B1',
+    weightage: 4,
+  },
+  {
+    question: 'I _____ a shower every morning.',
+    options: ['A. make', 'B. take', 'C. do', 'D. have'],
+    correct_answer: 'B. take',
+    cefr_level: 'B1',
+    weightage: 4,
+  },
+  {
+    question: "Read the text: 'John lives in London. He works in a bank.' Where does John work?",
+    options: ['A. In a school.', 'B. In a bank.', 'C. In a shop.', 'D. At home.'],
+    correct_answer: 'B. In a bank.',
+    cefr_level: 'B1',
+    weightage: 4,
+  },
+  {
+    question: 'I think it _____ rain tomorrow.',
+    options: ['A. will', 'B. is', 'C. does', 'D. going'],
+    correct_answer: 'A. will',
+    cefr_level: 'B1',
+    weightage: 5,
+  },
+  {
+    question: "You hear: 'The train to Paris leaves at 8:30.' What time does the train leave?",
+    options: ['A. 7:30.', 'B. 8:00.', 'C. 8:30.', 'D. 9:00.'],
+    correct_answer: 'C. 8:30.',
+    cefr_level: 'B1',
+    weightage: 5,
+  },
+  {
+    question: 'I _____ in this city for five years.',
+    options: ['A. live', 'B. lived', 'C. have lived', 'D. am living'],
+    correct_answer: 'C. have lived',
+    cefr_level: 'B2',
+    weightage: 5,
+  },
+  {
+    question: 'Please _____ the light when you leave the room.',
+    options: ['A. turn on', 'B. turn off', 'C. turn up', 'D. turn down'],
+    correct_answer: 'B. turn off',
+    cefr_level: 'B2',
+    weightage: 6,
+  },
+  {
+    question:
+      "Read: 'The book was so interesting that I couldn't stop reading until midnight.' Why did the reader stay up late?",
+    options: [
+      'A. The book was boring.',
+      'B. The book was interesting.',
+      'C. It was early.',
+      'D. He was tired.',
+    ],
+    correct_answer: 'B. The book was interesting.',
+    cefr_level: 'B2',
+    weightage: 6,
+  },
+  {
+    question: 'If I _____ time, I would travel more.',
+    options: ['A. have', 'B. had', 'C. has', 'D. having'],
+    correct_answer: 'B. had',
+    cefr_level: 'B2',
+    weightage: 6,
+  },
+  {
+    question:
+      "You hear a man say: 'I'm afraid the flight has been delayed due to bad weather.' What is the problem?",
+    options: [
+      'A. The flight is early.',
+      'B. The flight is cancelled.',
+      'C. The flight is delayed.',
+      'D. The weather is good.',
+    ],
+    correct_answer: 'C. The flight is delayed.',
+    cefr_level: 'B2',
+    weightage: 6,
+  },
+  {
+    question: 'The meeting was _____ because of the holiday.',
+    options: ['A. postponed', 'B. advanced', 'C. cancelled', 'D. confirmed'],
+    correct_answer: 'A. postponed',
+    cefr_level: 'C1',
+    weightage: 7,
+  },
+  {
+    question: 'The new policy _____ by the government last year.',
+    options: ['A. introduced', 'B. was introduced', 'C. introduces', 'D. introducing'],
+    correct_answer: 'B. was introduced',
+    cefr_level: 'C1',
+    weightage: 8,
+  },
+  {
+    question:
+      "Read: 'Despite the heavy rain, the event proceeded as planned, much to the relief of the organizers.' What does 'despite' mean in this context?",
+    options: ['A. Because of', 'B. In spite of', 'C. Before', 'D. After'],
+    correct_answer: 'B. In spite of',
+    cefr_level: 'C1',
+    weightage: 8,
+  },
+  {
+    question: 'She decided to _____ the opportunity and apply for the job immediately.',
+    options: ['A. seize', 'B. miss', 'C. ignore', 'D. lose'],
+    correct_answer: 'A. seize',
+    cefr_level: 'C2',
+    weightage: 9,
+  },
+  {
+    question:
+      "Read: 'Not only did the team win the match, but they also set a new record.' What does this sentence emphasize?",
+    options: [
+      'A. They only won without breaking a record.',
+      'B. They won and also broke a record.',
+      'C. They lost but set a record.',
+      "D. They set a record but didn't win.",
+    ],
+    correct_answer: 'B. They won and also broke a record.',
+    cefr_level: 'C2',
+    weightage: 10,
+  },
+]

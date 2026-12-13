@@ -1,0 +1,576 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  LEARNER
+  TUTOR
+  ADMIN
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  MANUAL
+  PAYMENT_GATEWAY
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
+
+  @@map("refund_status")
+}
+
+enum RefundMethod {
+  MANUAL
+  PAYMENT_GATEWAY
+
+  @@map("refund_method")
+}
+
+enum SessionType {
+  ONE_ON_ONE
+  GROUP
+
+  @@map("session_type")
+}
+
+enum SessionCategory {
+  PROGRAM
+  GENERAL
+
+  @@map("session_category")
+}
+
+enum SessionStatus {
+  PAYMENT_PENDING
+  PENDING
+  TUTOR_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+
+  @@map("session_status")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  authId          String?   @unique @map("auth_id")
+  email           String    @unique
+  fullName        String    @map("full_name")
+  phone           String?
+  countryCode     String?   @map("country_code")
+  profilePhotoUrl String?   @map("profile_photo_url")
+  role            UserRole  @default(LEARNER)
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  payments        Payment[]
+  sessions        Session[] @relation("UserSessions")
+  tutoredSessions Session[] @relation("TutorSessions")
+  preferredTutorSessions Session[] @relation("PreferredTutorSessions")
+  tutorAssignments TutorProgrammeAssignment[] @relation("TutorAssignments")
+  notifications     Notification[]
+  temporaryBookings SlotTemporaryBooking[]
+  tutorAvailabilityHolds TutorAvailabilityHold[] @relation("LearnerAvailabilityHolds")
+  tutorAvailabilityHoldsAsTutor TutorAvailabilityHold[] @relation("TutorAvailabilityHolds")
+  tutorAvailabilities TutorAvailability[]
+  liveSessionEnrollments       LiveSessionEnrollment[] @relation("LearnerLiveSessionEnrollments")
+  bookedTutorLiveEnrollments   LiveSessionEnrollment[] @relation("BookedTutorLiveEnrollments")
+  emailLogs                    EmailLog[]
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model SystemConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_config")
+}
+
+model ProgrammeCategory {
+  id          String    @id @default(uuid())
+  title       String
+  slug        String    @unique
+  heading     String?   @map("heading")
+  description String?   @map("description")
+  parentId    String?   @map("parent_id")
+  parent      ProgrammeCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    ProgrammeCategory[] @relation("CategoryTree")
+  order       Int       @default(0)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  programmes Programme[]
+
+  @@index([parentId])
+  @@index([deletedAt])
+  @@map("programme_categories")
+}
+
+model Programme {
+  id                       String             @id @default(uuid())
+  title                    String
+  slug                     String             @unique
+  description              String
+  level                    String?
+  categoryId               String?            @map("category_id")
+  category                 ProgrammeCategory? @relation(fields: [categoryId], references: [id])
+  deliveryTypes            String[]           @default([]) @map("delivery_types")
+  deliveryPricing          Json               @default("{}") @map("delivery_pricing")
+  liveHourlyRate           Float?             @map("live_hourly_rate")
+  liveSessionDurationHours Float?             @map("live_session_duration_hours")
+  maxGroupParticipants     Int?               @map("max_group_participants")
+  price                    Float
+  sessionTimePeriod        Float?             @map("session_time_period")
+  pageContent              Json               @default("{}") @map("page_content")
+  badge                    String             @default("")
+  imageUrl                 String             @default("") @map("image_url")
+  featured                 Boolean            @default(false)
+  isActive                 Boolean            @default(true) @map("is_active")
+  order                    Int                @default(0)
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  deletedAt                DateTime?          @map("deleted_at")
+
+  payments               Payment[]
+  sessions               Session[]
+  tutorAssignments       TutorProgrammeAssignment[]
+  liveSessionEnrollments LiveSessionEnrollment[]
+  countryPrices          ProgrammeCountryPrice[]
+  cefrAssessmentQuestions CefrAssessmentQuestion[]
+
+  @@index([deletedAt])
+  @@index([categoryId])
+  @@map("programmes")
+}
+
+
+model Payment {
+  id              String        @id @default(uuid())
+  userId          String        @map("user_id")
+  programmeId     String?       @map("programme_id")
+  amount          Float
+  currency        String        @default("GBP")
+  status          PaymentStatus @default(PENDING)
+  method          PaymentMethod @default(MANUAL)
+
+  // MANUAL payment fields
+  proofUrl        String?       @map("proof_url")
+
+  // Payment gateway fields (e.g. Stripe)
+  gatewayProvider        String? @map("gateway_provider")
+  gatewayTransactionId   String? @map("gateway_transaction_id")
+  gatewaySessionId       String? @map("gateway_session_id")
+  gatewayPaymentIntentId String? @map("gateway_payment_intent_id")
+
+  rejectionReason String?   @map("rejection_reason")
+  paidAt          DateTime? @map("paid_at")
+
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  user      User       @relation(fields: [userId], references: [id])
+  programme Programme? @relation(fields: [programmeId], references: [id])
+  sessions  Session[]
+  refunds   Refund[]
+
+  @@index([userId])
+  @@index([programmeId])
+  @@index([status])
+  @@index([method])
+  @@index([deletedAt])
+  @@map("payments")
+}
+
+model RecurringSlotTemplate {
+  id          String      @id @default(uuid())
+  dayOfWeek   Int         @map("day_of_week") // 0=Sun, 1=Mon, ..., 6=Sat
+  startTime   String      @map("start_time")
+  endTime     String      @map("end_time")
+  sessionType SessionType @map("session_type")
+  repeatUntil DateTime    @map("repeat_until")
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  deletedAt   DateTime?   @map("deleted_at")
+
+  slots SessionSlot[]
+
+  @@index([deletedAt])
+  @@map("recurring_slot_templates")
+}
+
+model SessionSlot {
+  id                  String                 @id @default(uuid())
+  date                DateTime
+  startTime           String                 @map("start_time")
+  endTime             String                 @map("end_time")
+  sessionType         SessionType            @map("session_type")
+  isActive            Boolean                @default(true) @map("is_active")
+  recurringTemplateId String?                @map("recurring_template_id")
+  recurringTemplate   RecurringSlotTemplate? @relation(fields: [recurringTemplateId], references: [id])
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  deletedAt           DateTime?              @map("deleted_at")
+
+  sessions Session[]
+  temporaryBookings SlotTemporaryBooking[]
+
+  @@index([date])
+  @@index([recurringTemplateId])
+  @@index([deletedAt])
+  @@map("session_slots")
+}
+
+model SlotTemporaryBooking {
+  id               String    @id @default(uuid())
+  slotId           String    @map("slot_id")
+  userId           String    @map("user_id")
+  expiresAt        DateTime  @map("expires_at")
+  qstashMessageId  String?   @map("qstash_message_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  slot SessionSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([slotId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("slot_temporary_bookings")
+}
+
+model TutorAvailabilityHold {
+  id               String    @id @default(uuid())
+  tutorId          String    @map("tutor_id")
+  userId           String    @map("user_id")
+  date             String    // "YYYY-MM-DD"
+  startTime        String    @map("start_time")  // "HH:mm"
+  endTime          String    @map("end_time")    // "HH:mm"
+  expiresAt        DateTime  @map("expires_at")
+  qstashMessageId  String?   @map("qstash_message_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  tutor User @relation("TutorAvailabilityHolds", fields: [tutorId], references: [id], onDelete: Cascade)
+  user  User @relation("LearnerAvailabilityHolds", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId, date, startTime])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("tutor_availability_holds")
+}
+
+model Session {
+  id              String        @id @default(uuid())
+  userId          String        @map("user_id")
+  user            User          @relation("UserSessions", fields: [userId], references: [id], onDelete: Cascade)
+  tutorId         String?       @map("tutor_id")
+  tutor           User?         @relation("TutorSessions", fields: [tutorId], references: [id], onDelete: SetNull)
+  preferredTutorId String?      @map("preferred_tutor_id")
+  preferredTutor   User?        @relation("PreferredTutorSessions", fields: [preferredTutorId], references: [id], onDelete: SetNull)
+  slotId          String?       @map("slot_id")
+  slot            SessionSlot?  @relation(fields: [slotId], references: [id])
+  paymentId        String?          @map("payment_id")
+  payment          Payment?         @relation(fields: [paymentId], references: [id])
+  programmeId      String?          @map("programme_id")
+  programme        Programme?       @relation(fields: [programmeId], references: [id])
+  liveSessionEnrollmentId String?              @map("enrollment_id")
+  liveSessionEnrollment   LiveSessionEnrollment? @relation("LiveSessionEnrollments", fields: [liveSessionEnrollmentId], references: [id])
+  sessionType      SessionType      @map("session_type")
+  sessionCategory  SessionCategory  @default(GENERAL) @map("session_category")
+  preferredDate   DateTime      @map("preferred_date")
+  preferredTime   String        @map("preferred_time")
+  status          SessionStatus @default(PENDING)
+  videoLink          String?       @map("video_link")
+  rejectionReason    String?       @map("rejection_reason")
+  cancellationReason String?       @map("cancellation_reason")
+  hoursBooked        Float?        @map("hours_booked") // hours this session accounts for
+  participantEmails  String[]      @default([]) @map("participant_emails")
+  notes              String?       @db.Text
+  reminderMessageIds Json?         @map("reminder_message_ids")
+  googleEventId      String?       @map("google_event_id")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  deletedAt          DateTime?     @map("deleted_at")
+
+  @@index([userId])
+  @@index([tutorId])
+  @@index([preferredTutorId])
+  @@index([slotId])
+  @@index([paymentId])
+  @@index([programmeId])
+  @@index([liveSessionEnrollmentId])
+  @@index([sessionCategory])
+  @@index([status])
+  @@index([preferredDate])
+  @@index([deletedAt])
+  @@map("sessions")
+}
+
+model TutorProgrammeAssignment {
+  id          String    @id @default(uuid())
+  tutorId     String    @map("tutor_id")
+  tutor       User      @relation("TutorAssignments", fields: [tutorId], references: [id], onDelete: Cascade)
+  programmeId String    @map("programme_id")
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  assignedBy  String    @map("assigned_by")
+  assignedAt  DateTime  @default(now()) @map("assigned_at")
+  isActive    Boolean   @default(true) @map("is_active")
+
+  @@unique([tutorId, programmeId])
+  @@index([programmeId])
+  @@index([tutorId])
+  @@map("tutor_programme_assignments")
+}
+
+model TutorAvailability {
+  id            String   @id @default(uuid())
+  tutorId       String   @map("tutor_id")
+  tutor         User     @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  /// "SPECIFIC_DATE" or "RECURRING"
+  type          String   @default("RECURRING")
+  /// For SPECIFIC_DATE: "YYYY-MM-DD"
+  specificDate  String?  @map("specific_date")
+  /// For RECURRING: day indices (0=Sun … 6=Sat)
+  daysOfWeek    Int[]    @default([]) @map("days_of_week")
+  /// For RECURRING: last date to repeat (inclusive), "YYYY-MM-DD"
+  repeatUntil   String?  @map("repeat_until")
+  /// For RECURRING: individual dates to skip, "YYYY-MM-DD"
+  excludedDates String[] @default([]) @map("excluded_dates")
+  startTime     String   @map("start_time") // "HH:mm"
+  endTime       String   @map("end_time")   // "HH:mm"
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([tutorId])
+  @@index([tutorId, type])
+  @@map("tutor_availabilities")
+}
+
+model LiveSessionEnrollment {
+  id             String   @id @default(uuid())
+  learnerId      String   @map("learner_id")
+  learner        User     @relation("LearnerLiveSessionEnrollments", fields: [learnerId], references: [id], onDelete: Cascade)
+  programmeId    String   @map("programme_id")
+  programme      Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  bookedTutorId  String?  @map("booked_tutor_id")
+  bookedTutor    User?    @relation("BookedTutorLiveEnrollments", fields: [bookedTutorId], references: [id], onDelete: SetNull)
+  sessionType    String   @default("ONE_ON_ONE") @map("session_type") // ONE_ON_ONE or GROUP
+  totalHours     Float    @map("total_hours")
+  hoursBooked    Float    @default(0) @map("hours_booked")
+  hoursRemaining Float    @map("hours_remaining") // computed: totalHours - hoursBooked
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  sessions Session[] @relation("LiveSessionEnrollments")
+
+  @@unique([learnerId, programmeId, sessionType])
+  @@index([learnerId])
+  @@index([programmeId])
+  @@index([bookedTutorId])
+  @@map("live_session_enrollments")
+}
+
+model Refund {
+  id          String       @id @default(uuid())
+  paymentId   String       @map("payment_id")
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+  amount      Float
+  currency    String       @default("GBP")
+  reason      String
+  method      RefundMethod @default(MANUAL)
+  status      RefundStatus @default(PENDING)
+
+  // Manual refund: GCS path of admin-uploaded proof
+  proofUrl          String?  @map("proof_url")
+  // Gateway refund: e.g. Stripe refund ID
+  gatewayRefundId   String?  @map("gateway_refund_id")
+  // Whether sessions were cancelled when this refund was initiated
+  sessionsCancelled Boolean  @default(false) @map("sessions_cancelled")
+
+  processedAt DateTime? @map("processed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([paymentId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model BankDetails {
+  id            String   @id @default(uuid())
+  bankName      String   @map("bank_name")
+  accountName   String   @map("account_name")
+  accountNumber String   @map("account_number")
+  sortCode      String   @map("sort_code")
+  instructions  String?
+  /// ISO 3166-1 alpha-2 country code, null = default (UK)
+  country       String?
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([country])
+  @@map("bank_details")
+}
+
+model ProgrammeCountryPrice {
+  id          String   @id @default(uuid())
+  programmeId String   @map("programme_id")
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  /// ISO 3166-1 alpha-2 country code, e.g. "LK"
+  country     String
+  /// Delivery type this price applies to, e.g. "live"
+  deliveryType String  @map("delivery_type")
+  price       Float
+  currency    String   @default("LKR")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([programmeId, country, deliveryType])
+  @@index([programmeId])
+  @@index([country])
+  @@map("programme_country_prices")
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+
+  @@map("email_status")
+}
+
+enum NotificationType {
+  PAYMENT_APPROVED
+  PAYMENT_REJECTED
+  SESSION_APPROVED
+  SESSION_REJECTED
+  SESSION_RESCHEDULED
+  SESSION_CANCELLED
+  SESSION_COMPLETED
+  SESSION_TUTOR_REVIEW
+  SESSION_TUTOR_REJECTED
+  NEW_SESSION_REQUEST
+  NEW_PAYMENT_PROOF
+  REFUND_ISSUED
+
+  @@map("notification_type")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false) @map("is_read")
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+  deletedAt DateTime?        @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, deletedAt])
+  @@index([userId, isRead, deletedAt])
+  @@map("notifications")
+}
+
+model CefrAssessmentQuestion {
+  id              String    @id @default(uuid())
+  question        String
+  options         Json
+  correctAnswer   String    @map("correct_answer")
+  cefrLevel       String    @map("cefr_level")
+  weightage       Int
+  isActive        Boolean   @default(false) @map("is_active")
+  assessmentLabel String    @map("assessment_label")
+  programmeId     String    @map("programme_id")
+  programme       Programme @relation(fields: [programmeId], references: [id])
+  archivedAt      DateTime? @map("archived_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @map("updated_at")
+
+  @@index([isActive])
+  @@index([cefrLevel])
+  @@index([assessmentLabel])
+  @@index([programmeId])
+  @@map("cefr_assessment_questions")
+}
+
+model UserAssessmentResult {
+  id              String   @id @default(uuid())
+  email           String
+  cefrLevel       String   @map("cefr_level")
+  score           Float
+  assessmentLabel String   @map("assessment_label")
+  answers         Json
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([assessmentLabel])
+  @@map("user_assessment_results")
+}
+
+model ContactInquiry {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([createdAt])
+  @@map("contact_inquiries")
+}
+
+model EmailLog {
+  id                String      @id @default(uuid())
+  templateName      String      @map("template_name")       /// e.g. "verification", "session_approved"
+  fromEmail         String      @map("from_email")
+  toEmails          String[]    @map("to_emails")
+  ccEmails          String[]    @default([]) @map("cc_emails")
+  bccEmails         String[]    @default([]) @map("bcc_emails")
+  subject           String
+  status            EmailStatus @default(PENDING)
+  errorMessage      String?     @db.Text @map("error_message")  /// Populated on FAILED
+  providerMessageId String?     @map("provider_message_id")     /// Returned message ID from the email provider
+  triggeredByUserId String?     @map("triggered_by_user_id")    /// User who triggered the email (if known)
+  triggeredBy       User?       @relation(fields: [triggeredByUserId], references: [id], onDelete: SetNull)
+  relatedEntityType String?     @map("related_entity_type")     /// e.g. "Session", "Payment", "Refund"
+  relatedEntityId   String?     @map("related_entity_id")       /// ID of the related entity
+  metadata          Json?       /// Extra key/value pairs for debugging & auditing
+  sentAt            DateTime?   @map("sent_at")
+  createdAt         DateTime    @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([templateName])
+  @@index([triggeredByUserId])
+  @@index([relatedEntityType, relatedEntityId])
+  @@index([createdAt])
+  @@map("email_logs")
+}
